@@ -989,6 +989,9 @@ targets:
   - id: NCT07954778
     name: Chemotherapy With Autologous B7-H3-CAR T Cells for Pediatric Patients With
       CNS Embryonal Tumors
+  - id: NCT07967245
+    name: 'QLC5508-205: A Study of QLC5508 Combinations in Patients With Advanced
+      or Metastatic Melanoma'
 - description: FcRn 타겟 임상시험 모니터링
   name: FcRn
   trials:
