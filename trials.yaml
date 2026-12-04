@@ -111,6 +111,9 @@ targets:
       Combination With Pumitamig and Platinum-Doublet Chemotherapy (PDCT) Versus Pumitamig
       and PDCT as First-line Treatment for Participants With Locally Advanced or Metastatic
       Non-Small Cell Lung Cancer (NSCLC)
+  - id: NCT07975266
+    name: S-531011 Alone or in Combination With Pembrolizumab in Patients With Circulating
+      Tumor DNA-Positive Colorectal Cancer After Curative Surgery
 - description: TIGIT 타겟 임상시험 모니터링
   name: TIGIT
   trials:

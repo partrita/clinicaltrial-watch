@@ -1,1 +1,1 @@
-[{"timestamp": "2026-08-27 07:55:00", "diff": "Initial data collection"}]
+[{"timestamp": "2026-08-27 07:55:00", "diff": "Initial data collection"}, {"timestamp": "2026-12-04 22:17:17", "diff": "Field `statusModule.overallStatus` changed from `RECRUITING` to `UNKNOWN`\nNew field added: `root['statusModule']['lastKnownStatus']`"}]
