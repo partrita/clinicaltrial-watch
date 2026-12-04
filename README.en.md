@@ -2,6 +2,10 @@
 
 [한국어](./README.md) | [English](./README.en.md)
 
+[![Daily update](https://github.com/partrita/clinicaltrial-watch/actions/workflows/daily-watch.yml/badge.svg)](https://github.com/partrita/clinicaltrial-watch/actions/workflows/daily-watch.yml)
+[![License](https://img.shields.io/github/license/partrita/clinicaltrial-watch.svg)](https://github.com/partrita/clinicaltrial-watch/blob/main/LICENSE)
+[![Live demo](https://img.shields.io/badge/live%20demo-visit-2ea44f)](https://partrita.github.io/clinicaltrial-watch/)
+
 ![](./screenshot.png)
 
 `clinicaltrial-watch` monitors the trials you care about on [ClinicalTrials.gov](https://clinicaltrials.gov/) and publishes every change as a Quarto website. It is built for target-level tracking in drug development: pick the targets, let it discover and crawl the matching trials, and read a before/after history of what moved.
