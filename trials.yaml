@@ -555,6 +555,9 @@ targets:
     name: Fecal Microbiota Transplant (FMT) in Melanoma Patients
   - id: NCT07903857
     name: SND002 Cell Injection in Participants With Advanced Malignant Solid Tumors
+  - id: NCT08003788
+    name: Mediterranean Diet to Improve Gut Microbiome in Recurrent or Metastatic
+      Head and Neck Squamous Cell Cancer Patients Receiving Systemic Therapy
 - description: B7-H3 타겟 임상시험 모니터링
   name: B7-H3
   trials:
@@ -995,6 +998,9 @@ targets:
   - id: NCT07967245
     name: 'QLC5508-205: A Study of QLC5508 Combinations in Patients With Advanced
       or Metastatic Melanoma'
+  - id: NCT08004009
+    name: Autologous Drug-Regulatable Chimeric Antigen Receptor T Cells In Adolescents
+      And Adults With B7-H3- Expressing Solid Tumors.
 - description: FcRn 타겟 임상시험 모니터링
   name: FcRn
   trials:
