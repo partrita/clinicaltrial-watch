@@ -1001,6 +1001,8 @@ targets:
   - id: NCT08004009
     name: Autologous Drug-Regulatable Chimeric Antigen Receptor T Cells In Adolescents
       And Adults With B7-H3- Expressing Solid Tumors.
+  - id: NCT08010158
+    name: B7-H3-Targeted PET/CT Imaging in Prostate Cancer
 - description: FcRn 타겟 임상시험 모니터링
   name: FcRn
   trials:
