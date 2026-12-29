@@ -1003,6 +1003,8 @@ targets:
       And Adults With B7-H3- Expressing Solid Tumors.
   - id: NCT08010158
     name: B7-H3-Targeted PET/CT Imaging in Prostate Cancer
+  - id: NCT08017698
+    name: B7H3 Targeting PET Imaging
 - description: FcRn 타겟 임상시험 모니터링
   name: FcRn
   trials:
