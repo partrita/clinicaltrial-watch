@@ -61,6 +61,8 @@ STATUS_LABELS = {
         "SUSPENDED": "Suspended",
         "TERMINATED": "Terminated",
         "WITHDRAWN": "Withdrawn",
+        "NO_LONGER_AVAILABLE": "No longer available",
+        "AVAILABLE": "Available",
         "UNKNOWN": "Unknown",
     },
     "ko": {
@@ -72,6 +74,8 @@ STATUS_LABELS = {
         "SUSPENDED": "중단",
         "TERMINATED": "조기종료",
         "WITHDRAWN": "철회",
+        "NO_LONGER_AVAILABLE": "더 이상 이용 불가",
+        "AVAILABLE": "이용 가능",
         "UNKNOWN": "알 수 없음",
     },
 }
