@@ -1,6 +1,6 @@
 # Clinical Trial Watch
 
-[English](./README.en.md) | [한국어](./README.md)
+[한국어](./README.ko.md) | [English](./README.md)
 
 [![Daily update](https://github.com/partrita/clinicaltrial-watch/actions/workflows/daily-watch.yml/badge.svg)](https://github.com/partrita/clinicaltrial-watch/actions/workflows/daily-watch.yml)
 [![License](https://img.shields.io/github/license/partrita/clinicaltrial-watch.svg)](https://github.com/partrita/clinicaltrial-watch/blob/main/LICENSE)
@@ -8,143 +8,115 @@
 
 ![](./screenshot.png)
 
-이 프로젝트는 ClinicalTrials.gov API를 사용하여 특정 치료 타겟에 대한 임상시험의 변동 사항을 정기적으로 모니터링하고, 그 결과를 Quarto 기반의 웹사이트로 배포하는 자동화 시스템입니다.
+`clinicaltrial-watch` monitors the trials you care about on [ClinicalTrials.gov](https://clinicaltrials.gov/) and publishes every change as a Quarto website. It is built for target-level tracking in drug development: pick the targets, let it discover and crawl the matching trials, and read a before/after history of what moved.
 
-## 할일
+**Live site (English, default):** <https://partrita.github.io/clinicaltrial-watch/>  
+**한국어 사이트:** <https://partrita.github.io/clinicaltrial-watch/ko/>
 
-- [x] 단순 키워드 검색 뿐만 아니라 fuzzy search를 적용해 NCT code 찾기 (`src/nct_search.py`)
-- [x] 잘못들어간 NCT code를 제거하는 관리 기능
+## Languages
 
-## 주요 기능
+The website is **English by default** at the root URL. A **Korean** version of the whole site (home, target dashboards, per-trial history pages and About) is published under `/ko/`, and every page has a language switch in the navbar (`한국어` ↔ `English`).
 
-- 자동 탐색 (Auto-Discovery): `trials.yaml`에 정의된 타겟을 바탕으로 ClinicalTrials.gov API를 검색하여 새로운 임상시험을 자동으로 추가합니다.
-- 정기 크롤링: ClinicalTrials.gov API v2를 사용하여 최신 임상 데이터를 가져옵니다.
-- 상태 변화 감지: 이전 스냅샷과 비교하여 모집 현황(Recruitment Status), 단계(Phase), 예상 종료일(Primary Completion Date) 등의 주요 필드 변화를 지능적으로 추적합니다.
-- 개별 임상시험 추적: 타겟별 통합 모니터링뿐만 아니라 각 NCT ID별 상세 변경 이력(Before/After)을 추적하고 독립된 페이지로 렌더링합니다.
-- 자동 배포: GitHub Actions를 통해 매일 정해진 시간에 작업을 수행하고, 변경 사항이 있을 경우 GitHub Pages에 업데이트된 리포트를 배포합니다.
-- 브라우징: Quarto로 생성된 웹 페이지를 통해 현재 상태 요약과 전체 변경 이력을 대화형 시각화와 함께 확인할 수 있습니다.
+Both versions are generated from the same data on every run (`src/generate_target_pages.py`): English pages at `index.qmd`, `targets/`, `trials/` with `_quarto.yml`, and Korean pages at `ko/index.qmd`, `ko/targets/`, `ko/trials/` with `ko/_quarto.yml`. `pixi run render` builds both sites (`quarto render && quarto render ko`) into `docs/` and `docs/ko/`.
 
-## 프로젝트 구조
+## Features
 
-- `src/`: 핵심 로직 소스 코드
-  - `auto_discover_trials.py`: 새 임상시험 자동 탐색 및 `trials.yaml` 업데이트
-  - `nct_search.py`: fuzzy search로 NCT code 찾기 (철자가 달라도, 코드에 오타가 있어도 검색)
-  - `crawler.py`: API 데이터 수집
-  - `diff_engine.py`: 데이터 비교 및 리포트 생성
-  - `main.py`: 데이터 수집 및 전체 프로세스 코디네이션
-  - `generate_target_pages.py`: 타겟 및 개별 임상시험의 Quarto `.qmd` 문서 자동 생성
-  - `manage_trials.py`: 특정 임상시험(NCT) 제거 및 데이터 관리
-  - `update_trials_from_csv.py`: CSV 파일을 통한 임상시험 일괄 추가
-- `data/`: 데이터 저장소
-  - `snapshots/`: 각 임상의 최신 JSON 스냅샷
-  - `history/`: 감지된 전체 변경 이력
-- `targets/`: (자동 생성) 타겟별 요약 및 데일리 변경 이력을 보여주는 Quarto 페이지
-- `trials/`: (자동 생성) 개별 임상시험 상세 변경 이력(표 형태)을 보여주는 Quarto 페이지
-- `trials.yaml`: 모니터링할 임상 목록 설정
-- `.github/workflows/daily-watch.yml`: 자동화 워크플로우
+- **Auto-discovery** — searches the ClinicalTrials.gov API for every target listed in `trials.yaml` and adds newly appearing trials automatically.
+- **Fuzzy NCT lookup** — finds a trial from a rough title, a target spelling variant (`B7H3` / `B7-H3`) or a mistyped NCT number instead of requiring the exact code. Suggestions are printed for a human to confirm; nothing is added or deleted automatically.
+- **Scheduled crawling** — pulls the latest data from the ClinicalTrials.gov API v2 on a schedule.
+- **Change detection** — compares each run against the previous snapshot and tracks recruitment status, phase, primary completion date and other fields with `deepdiff`.
+- **Per-trial history** — every NCT ID gets its own page with a full before/after table, alongside the per-target summaries.
+- **Publishing** — GitHub Actions runs the pipeline daily and only redeploys the Quarto site when something actually changed.
+- **Data hygiene** — mistyped trials can be removed with their snapshots and history in one command; bulk additions come from CSV.
 
-## 시작하기
+## Repository layout
 
-이 프로젝트는 패키지 관리를 위해 `pixi`를 사용합니다.
+- `src/` — the pipeline
+  - `auto_discover_trials.py` — discover new trials for configured targets and update `trials.yaml`
+  - `nct_search.py` — fuzzy search for NCT codes (typos, spelling variants, partial titles)
+  - `crawler.py` — ClinicalTrials.gov API client
+  - `diff_engine.py` — snapshot comparison and report generation
+  - `main.py` — orchestration of one full run
+  - `generate_target_pages.py` — generate the Quarto pages for targets and individual trials in English (root) and Korean (`ko/`)
+  - `manage_trials.py` — remove a trial and clean up its data
+  - `update_trials_from_csv.py` — add trials in bulk from a CSV
+- `data/snapshots/` — latest JSON snapshot per trial
+- `data/history/` — every detected change
+- `index.qmd`, `about.qmd`, `_quarto.yml` — English (default) site sources; `index.qmd` and `_quarto.yml` are regenerated on each run
+- `targets/`, `trials/` — generated English Quarto pages
+- `ko/` — Korean site (a separate Quarto project that renders into `docs/ko/`): generated `index.qmd`, `targets/`, `trials/`, `_quarto.yml`, plus the hand-written `about.qmd`
+- `trials.yaml` — the list of targets and trials being watched
+- `.github/workflows/daily-watch.yml` — the daily automation
 
-### 설치 및 실행
+## Getting started
+
+Dependencies are managed with [pixi](https://pixi.sh/).
 
 ```bash
-# 의존성 설치 및 환경 구축
+# install the environment
 pixi install
 
-# 로컬에서 새로운 임상시험 탐색 스크립트 실행 (선택 사항)
+# (optional) discover new trials for the configured targets
 pixi run python src/auto_discover_trials.py
 
-# 로컬에서 모니터링 스크립트 실행
+# run one monitoring cycle (also regenerates the English and Korean pages)
 pixi run start
 
-# Quarto 웹사이트 미리보기
+# render both Quarto sites: English at docs/, Korean at docs/ko/
+pixi run render
+
+# preview the Quarto website locally
 pixi run preview
 ```
 
-### NCT code 찾기 (fuzzy search)
-
-정확한 키워드나 정확한 NCT code가 아니어도 가장 가까운 임상시험을 찾아줍니다.
-코드에 오타가 있거나, 타겟 이름을 다르게 적었거나(B7H3 / B7-H3), 시험 제목이
-가물가물할 때 사용합니다.
+### Finding an NCT code (fuzzy search)
 
 ```bash
-# 타겟/제목 일부로 찾기 (ClinicalTrials.gov + trials.yaml 추적 목록 함께 검색)
-pixi run python src/nct_search.py "b7h3 car-t"
-# 짧게 쓰는 별도 task
+# by target or part of a title (searches ClinicalTrials.gov and trials.yaml)
 pixi run search "b7h3 car-t"
 
-# 오타가 있는 NCT code 교정 (NCT0489579 → NCT04895709 제안)
+# correct a mistyped NCT code (NCT0489579 → NCT04895709)
 pixi run python src/nct_search.py "NCT0489579"
 
-# 네트워크 없이 trials.yaml에 추적 중인 시험에서만 찾기
+# offline: only look inside the trials already tracked in trials.yaml
 pixi run python src/nct_search.py --local "lm108"
-
-# 옵션
-#   --limit, -n     : 결과 개수 (기본 10)
-#   --threshold, -t : 최소 유사도 0~1 (기본 0.55, 코드 검색은 0.75)
-#   --variants      : 실제로 검색한 쿼리 변형 출력
-#   --json          : 결과를 JSON으로 출력
 ```
 
-출력 예시:
+Options: `--limit/-n` (result count, default 10), `--threshold/-t` (minimum similarity 0–1, default 0.55; 0.75 for code lookup), `--variants` (show the query variants that were tried), `--json`.
 
-```text
-Best matches for 'b7h3 car-t':
-  SCORE  NCT ID       MATCH         TITLE
-  1.000  NCT04077866  title         B7-H3 CAR-T for Recurrent or Refractory Glioblastoma
-  1.000  NCT04385173  title         Pilot Study of B7-H3 CAR-T in Treating Patients With Recurrent and ...
-```
+The score (0–1) combines NCT-number similarity, trial title and intervention names. Suggested codes are output only — `trials.yaml` is never edited automatically.
 
-점수(score)는 0~1이며, NCT code 숫자 유사도 · 시험 제목 · 중재제(intervention)
-이름을 함께 비교해 가장 높은 값을 씁니다. 제안된 코드는 사람이 확인한 뒤
-사용하도록 출력만 하며, 자동으로 `trials.yaml`에 추가하거나 삭제하지 않습니다.
+`src/auto_discover_trials.py` uses the same logic: it also searches hyphen/space variants of a target name and near-spellings of existing targets, and only adds a trial found that way when the target is actually mentioned in the title or intervention. Pass `--no-fuzzy` for the old exact-keyword behaviour.
 
-`src/auto_discover_trials.py`도 같은 로직으로 검색어를 넓힙니다. 타겟 이름의
-하이픈/공백 변형(`B7H3` ↔ `B7-H3`)과 철자가 비슷한 기존 타겟 이름으로도
-검색하고, 그렇게만 찾은 시험은 제목이나 중재제에 타겟이 실제로 언급될 때만
-추가합니다. 기존처럼 정확한 키워드 검색만 쓰려면 `--no-fuzzy`를 넘깁니다.
+### Adding trials in bulk
 
 ```bash
-# fuzzy 확장 없이 기존 방식 그대로 탐색
-pixi run python src/auto_discover_trials.py --no-fuzzy
-```
-
-### 모니터링 대상 일괄 추가 (CSV 활용)
-
-`NCT Number`, `Study Title` 컬럼이 포함된 CSV 파일을 사용하여 특정 타겟에 임상시험을 일괄 추가할 수 있습니다.
-
-```bash
-# CCR8 타겟에 CSV 데이터 추가
+# add the trials in a CSV (columns: NCT Number, Study Title) to an existing target
 pixi run python src/update_trials_from_csv.py --target CCR8 --csv data/ctg-studies.csv
 
-# 새 타겟(TIGIT) 생성 및 추가
+# create a new target and fill it
 pixi run python src/update_trials_from_csv.py --target TIGIT --csv data/ctg-studies_tigit.csv
-
-# 옵션
-#   --target, -t : 타겟 이름 (필수)
-#   --csv, -c    : CSV 파일 경로 (기본값: data/ctg-studies.csv)
-#   --replace    : 기존 trials 대체 (기본값: 추가)
 ```
 
-### 임상시험 데이터 관리 및 제거
+Options: `--target/-t` (required), `--csv/-c` (default `data/ctg-studies.csv`), `--replace` (replace instead of append).
 
-잘못 포함된 임상시험 코드를 추적 목록에서 제외하고 관련된 히스토리와 스냅샷 데이터를 삭제할 수 있습니다.
+### Removing a trial
 
 ```bash
-# 특정 임상시험(NCT ID)을 삭제하고 관련 파일까지 정리(--cleanup)
+# remove one NCT ID and clean up its snapshot and history
 pixi run python src/manage_trials.py remove --id NCT12345678 --cleanup
 ```
 
-코드에 오타가 있어 찾지 못하면 추적 중인 목록에서 가장 비슷한 NCT code를
-제안합니다(삭제는 하지 않음). 정확한 코드는 `src/nct_search.py`로 확인할 수
-있습니다.
+If the code is not found, the closest tracked codes are suggested — nothing is deleted without an exact match.
 
-## 기술 스택
+## Tech stack
 
-* Language: Python 3.11+
-* Dependency Management: Pixi
-* Libraries: `requests`, `deepdiff`, `PyYAML`
-* Visualization: Quarto, GitHub Pages
-* Automation: GitHub Actions
+- Python 3.11+, dependencies managed with pixi
+- `requests`, `deepdiff`, `PyYAML`, `pandas`, `plotly`
+- Quarto for the published site, GitHub Pages for hosting, GitHub Actions for the schedule
+- `pytest` for tests (`pixi run test`)
+- Languages: English (default, `/`) and Korean (optional, `/ko/`)
+
+## License
+
+MIT — see [LICENSE](LICENSE).

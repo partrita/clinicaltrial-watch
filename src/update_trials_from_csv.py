@@ -156,7 +156,7 @@ def update_target(
 
         target = {
             "name": target_name,
-            "description": description or f"{target_name} 타겟 임상시험 모니터링",
+            "description": description or f"Monitoring clinical trials that target {target_name}.",
             "trials": [],
         }
         data["targets"].append(target)

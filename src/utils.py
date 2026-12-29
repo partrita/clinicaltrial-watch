@@ -510,150 +510,313 @@ def format_diff_line_markdown(line: str) -> str:
 # Human-readable diff rendering
 # ---------------------------------------------------------------------------
 
-# Korean labels for ClinicalTrials.gov protocol sections.
-MODULE_LABELS: dict[str, str] = {
-    "identificationModule": "기본 정보",
-    "statusModule": "",
-    "sponsorCollaboratorsModule": "스폰서",
-    "conditionsModule": "적응증",
-    "designModule": "",
-    "armsInterventionsModule": "투약군·중재",
-    "outcomesModule": "평가 지표",
-    "contactsLocationsModule": "연구 기관",
-    "eligibilityModule": "선정 기준",
-    "descriptionModule": "상세 설명",
-    "ipdSharingStatementModule": "IPD 공유 계획",
-    "oversightModule": "감독 기관",
-    "referencesModule": "참고 문헌",
-    "protocolSection": "",
+# Default site language: English (Korean is the optional second language).
+DEFAULT_LANG = "en"
+SUPPORTED_LANGS = ("en", "ko")
+
+
+def normalize_lang(lang: str | None) -> str:
+    """Return a supported language code, falling back to the default (English)."""
+    code = (lang or "").strip().lower()
+    if code in SUPPORTED_LANGS:
+        return code
+    if code.startswith("ko"):
+        return "ko"
+    if code.startswith("en"):
+        return "en"
+    return DEFAULT_LANG
+
+
+# Labels for ClinicalTrials.gov protocol sections, per language.
+MODULE_LABELS: dict[str, dict[str, str]] = {
+    "en": {
+        "identificationModule": "Identification",
+        "statusModule": "",
+        "sponsorCollaboratorsModule": "Sponsor",
+        "conditionsModule": "Conditions",
+        "designModule": "",
+        "armsInterventionsModule": "Arms & interventions",
+        "outcomesModule": "Outcomes",
+        "contactsLocationsModule": "Contacts & locations",
+        "eligibilityModule": "Eligibility",
+        "descriptionModule": "Description",
+        "ipdSharingStatementModule": "IPD sharing",
+        "oversightModule": "Oversight",
+        "referencesModule": "References",
+        "protocolSection": "",
+    },
+    "ko": {
+        "identificationModule": "기본 정보",
+        "statusModule": "",
+        "sponsorCollaboratorsModule": "스폰서",
+        "conditionsModule": "적응증",
+        "designModule": "",
+        "armsInterventionsModule": "투약군·중재",
+        "outcomesModule": "평가 지표",
+        "contactsLocationsModule": "연구 기관",
+        "eligibilityModule": "선정 기준",
+        "descriptionModule": "상세 설명",
+        "ipdSharingStatementModule": "IPD 공유 계획",
+        "oversightModule": "감독 기관",
+        "referencesModule": "참고 문헌",
+        "protocolSection": "",
+    },
 }
 
-# Labels for well-known field paths (matched against the path suffix).
-DIFF_FIELD_LABELS: dict[str, str] = {
-    # statusModule
-    "overallStatus": "모집 상태",
-    "statusVerifiedDate": "상태 검증일",
-    "startDateStruct.date": "시작일",
-    "startDateStruct.type": "시작일 형식",
-    "completionDateStruct.date": "종료 예정일",
-    "completionDateStruct.type": "종료일 형식",
-    "primaryCompletionDateStruct.date": "주 평가 종료 예정일",
-    "primaryCompletionDateStruct.type": "주 평가 종료일 형식",
-    "lastUpdateSubmitDate": "정보 제출일",
-    "lastUpdatePostDateStruct.date": "정보 게시일",
-    "lastUpdatePostDateStruct.type": "게시일 형식",
-    "studyFirstSubmitDate": "최초 등록일",
-    "studyFirstSubmitQCDate": "최초 등록 검수일",
-    "studyFirstPostDateStruct.date": "최초 게시일",
-    "studyFirstPostDateStruct.type": "최초 게시일 형식",
-    "resultsFirstPostDateStruct.date": "결과 게시일",
-    "resultsFirstPostDateStruct.type": "결과 게시일 형식",
-    "whyStopped": "조기 종료 사유",
-    "expandedAccessInfo.hasExpandedAccess": "확대 접근 여부",
-    "eligibilityCriteria": "선정·제외 기준",
-    "isFdaRegulatedDrug": "FDA 규제 의약품 여부",
-    "isFdaRegulatedDevice": "FDA 규제 의료기기 여부",
-    # identificationModule
-    "briefTitle": "연구 제목(요약)",
-    "officialTitle": "공식 연구 제목",
-    "orgStudyIdInfo.primaryId": "기관 연구 ID",
-    "nctId": "NCT ID",
-    "organization.fullName": "등록 기관명",
-    "organization.shortName": "등록 기관 약칭",
-    # sponsorCollaboratorsModule
-    "leadSponsor.name": "주관 기관",
-    "leadSponsor.class": "주관 기관 유형",
-    # designModule
-    "phases": "임상 단계",
-    "enrollmentInfo.count": "모집 인원",
-    "enrollmentInfo.type": "모집 인원 기준",
-    "studyType": "연구 유형",
-    "designInfo.allocation": "배정 방식",
-    "designInfo.interventionModel": "설계 모델",
-    "designInfo.primaryPurpose": "연구 목적",
-    "designInfo.maskingInfo.masking": "블라인딩",
+# Labels for well-known field paths (matched against the path suffix), per language.
+DIFF_FIELD_LABELS: dict[str, dict[str, str]] = {
+    "en": {
+        # statusModule
+        "overallStatus": "Recruitment status",
+        "statusVerifiedDate": "Status verified date",
+        "startDateStruct.date": "Start date",
+        "startDateStruct.type": "Start date type",
+        "completionDateStruct.date": "Completion date",
+        "completionDateStruct.type": "Completion date type",
+        "primaryCompletionDateStruct.date": "Primary completion date",
+        "primaryCompletionDateStruct.type": "Primary completion date type",
+        "lastUpdateSubmitDate": "Last update submitted",
+        "lastUpdatePostDateStruct.date": "Last update posted",
+        "lastUpdatePostDateStruct.type": "Last update posted type",
+        "studyFirstSubmitDate": "First submitted",
+        "studyFirstSubmitQCDate": "First submitted (QC)",
+        "studyFirstPostDateStruct.date": "First posted",
+        "studyFirstPostDateStruct.type": "First posted type",
+        "resultsFirstPostDateStruct.date": "Results first posted",
+        "resultsFirstPostDateStruct.type": "Results first posted type",
+        "whyStopped": "Why stopped",
+        "expandedAccessInfo.hasExpandedAccess": "Expanded access",
+        "eligibilityCriteria": "Eligibility criteria",
+        "isFdaRegulatedDrug": "FDA-regulated drug",
+        "isFdaRegulatedDevice": "FDA-regulated device",
+        # identificationModule
+        "briefTitle": "Brief title",
+        "officialTitle": "Official title",
+        "orgStudyIdInfo.primaryId": "Org study ID",
+        "nctId": "NCT ID",
+        "organization.fullName": "Organization",
+        "organization.shortName": "Organization acronym",
+        # sponsorCollaboratorsModule
+        "leadSponsor.name": "Lead sponsor",
+        "leadSponsor.class": "Lead sponsor class",
+        # designModule
+        "phases": "Phase",
+        "enrollmentInfo.count": "Enrollment",
+        "enrollmentInfo.type": "Enrollment type",
+        "studyType": "Study type",
+        "designInfo.allocation": "Allocation",
+        "designInfo.interventionModel": "Intervention model",
+        "designInfo.primaryPurpose": "Primary purpose",
+        "designInfo.maskingInfo.masking": "Masking",
+    },
+    "ko": {
+        # statusModule
+        "overallStatus": "모집 상태",
+        "statusVerifiedDate": "상태 검증일",
+        "startDateStruct.date": "시작일",
+        "startDateStruct.type": "시작일 형식",
+        "completionDateStruct.date": "종료 예정일",
+        "completionDateStruct.type": "종료일 형식",
+        "primaryCompletionDateStruct.date": "주 평가 종료 예정일",
+        "primaryCompletionDateStruct.type": "주 평가 종료일 형식",
+        "lastUpdateSubmitDate": "정보 제출일",
+        "lastUpdatePostDateStruct.date": "정보 게시일",
+        "lastUpdatePostDateStruct.type": "게시일 형식",
+        "studyFirstSubmitDate": "최초 등록일",
+        "studyFirstSubmitQCDate": "최초 등록 검수일",
+        "studyFirstPostDateStruct.date": "최초 게시일",
+        "studyFirstPostDateStruct.type": "최초 게시일 형식",
+        "resultsFirstPostDateStruct.date": "결과 게시일",
+        "resultsFirstPostDateStruct.type": "결과 게시일 형식",
+        "whyStopped": "조기 종료 사유",
+        "expandedAccessInfo.hasExpandedAccess": "확대 접근 여부",
+        "eligibilityCriteria": "선정·제외 기준",
+        "isFdaRegulatedDrug": "FDA 규제 의약품 여부",
+        "isFdaRegulatedDevice": "FDA 규제 의료기기 여부",
+        # identificationModule
+        "briefTitle": "연구 제목(요약)",
+        "officialTitle": "공식 연구 제목",
+        "orgStudyIdInfo.primaryId": "기관 연구 ID",
+        "nctId": "NCT ID",
+        "organization.fullName": "등록 기관명",
+        "organization.shortName": "등록 기관 약칭",
+        # sponsorCollaboratorsModule
+        "leadSponsor.name": "주관 기관",
+        "leadSponsor.class": "주관 기관 유형",
+        # designModule
+        "phases": "임상 단계",
+        "enrollmentInfo.count": "모집 인원",
+        "enrollmentInfo.type": "모집 인원 기준",
+        "studyType": "연구 유형",
+        "designInfo.allocation": "배정 방식",
+        "designInfo.interventionModel": "설계 모델",
+        "designInfo.primaryPurpose": "연구 목적",
+        "designInfo.maskingInfo.masking": "블라인딩",
+    },
 }
 
-# Labels for repeated list containers (rendered as "#N" rows).
-LIST_CONTAINER_LABELS: dict[str, str] = {
-    "locations": "연구 기관",
-    "primaryOutcomes": "주 평가 지표",
-    "secondaryOutcomes": "부가 평가 지표",
-    "otherOutcomes": "기타 평가 지표",
-    "interventions": "중재(약물)",
-    "armGroups": "투약군",
-    "conditions": "적응증",
-    "collaborators": "협력 기관",
-    "centralContacts": "담당자",
-    "overallOfficials": "총괄 책임 연구자",
-    "references": "참고 문헌",
-    "keywords": "키워드",
+# Labels for repeated list containers (rendered as "#N" rows), per language.
+LIST_CONTAINER_LABELS: dict[str, dict[str, str]] = {
+    "en": {
+        "locations": "Location",
+        "primaryOutcomes": "Primary outcome",
+        "secondaryOutcomes": "Secondary outcome",
+        "otherOutcomes": "Other outcome",
+        "interventions": "Intervention",
+        "armGroups": "Arm group",
+        "conditions": "Condition",
+        "collaborators": "Collaborator",
+        "centralContacts": "Central contact",
+        "overallOfficials": "Overall official",
+        "references": "Reference",
+        "keywords": "Keyword",
+    },
+    "ko": {
+        "locations": "연구 기관",
+        "primaryOutcomes": "주 평가 지표",
+        "secondaryOutcomes": "부가 평가 지표",
+        "otherOutcomes": "기타 평가 지표",
+        "interventions": "중재(약물)",
+        "armGroups": "투약군",
+        "conditions": "적응증",
+        "collaborators": "협력 기관",
+        "centralContacts": "담당자",
+        "overallOfficials": "총괄 책임 연구자",
+        "references": "참고 문헌",
+        "keywords": "키워드",
+    },
 }
 
-# Labels for leaf keys inside list items or common generic leaves.
-LEAF_FIELD_LABELS: dict[str, str] = {
-    "city": "도시",
-    "state": "주/지역",
-    "country": "국가",
-    "zip": "우편번호",
-    "facility": "기관명",
-    "status": "상태",
-    "geoPoint.lat": "위도",
-    "geoPoint.lon": "경도",
-    "latitude": "위도",
-    "longitude": "경도",
-    "measure": "측정 항목",
-    "timeFrame": "측정 시점",
-    "description": "설명",
-    "name": "이름",
-    "label": "구분명",
-    "title": "제목",
-    "type": "유형",
-    "class": "분류",
-    "role": "역할",
-    "affiliation": "소속",
-    "contacts": "담당자",
-    "phone": "전화",
-    "email": "이메일",
-    "firstName": "이름",
-    "lastName": "성",
-    "citation": "인용 문헌",
-    "armGroupLabels": "투약군 구분",
-    "interventionNames": "투여 약물",
-    "sex": "성별 제한",
-    "minimumAge": "최소 연령",
-    "maximumAge": "최대 연령",
-    "healthyVolunteers": "건강 자원자 포함",
-    "briefSummary": "연구 요약",
-    "detailedDescription": "연구 상세 설명",
+# Labels for leaf keys inside list items or common generic leaves, per language.
+LEAF_FIELD_LABELS: dict[str, dict[str, str]] = {
+    "en": {
+        "city": "City",
+        "state": "State/Province",
+        "country": "Country",
+        "zip": "ZIP code",
+        "facility": "Facility",
+        "status": "Status",
+        "geoPoint.lat": "Latitude",
+        "geoPoint.lon": "Longitude",
+        "latitude": "Latitude",
+        "longitude": "Longitude",
+        "measure": "Measure",
+        "timeFrame": "Time frame",
+        "description": "Description",
+        "name": "Name",
+        "label": "Label",
+        "title": "Title",
+        "type": "Type",
+        "class": "Class",
+        "role": "Role",
+        "affiliation": "Affiliation",
+        "contacts": "Contact",
+        "phone": "Phone",
+        "email": "Email",
+        "firstName": "First name",
+        "lastName": "Last name",
+        "citation": "Citation",
+        "armGroupLabels": "Arm group",
+        "interventionNames": "Intervention",
+        "sex": "Sex",
+        "minimumAge": "Minimum age",
+        "maximumAge": "Maximum age",
+        "healthyVolunteers": "Healthy volunteers",
+        "briefSummary": "Brief summary",
+        "detailedDescription": "Detailed description",
+    },
+    "ko": {
+        "city": "도시",
+        "state": "주/지역",
+        "country": "국가",
+        "zip": "우편번호",
+        "facility": "기관명",
+        "status": "상태",
+        "geoPoint.lat": "위도",
+        "geoPoint.lon": "경도",
+        "latitude": "위도",
+        "longitude": "경도",
+        "measure": "측정 항목",
+        "timeFrame": "측정 시점",
+        "description": "설명",
+        "name": "이름",
+        "label": "구분명",
+        "title": "제목",
+        "type": "유형",
+        "class": "분류",
+        "role": "역할",
+        "affiliation": "소속",
+        "contacts": "담당자",
+        "phone": "전화",
+        "email": "이메일",
+        "firstName": "이름",
+        "lastName": "성",
+        "citation": "인용 문헌",
+        "armGroupLabels": "투약군 구분",
+        "interventionNames": "투여 약물",
+        "sex": "성별 제한",
+        "minimumAge": "최소 연령",
+        "maximumAge": "최대 연령",
+        "healthyVolunteers": "건강 자원자 포함",
+        "briefSummary": "연구 요약",
+        "detailedDescription": "연구 상세 설명",
+    },
 }
 
-# Korean labels for enum values frequently seen in diffs.
-DIFF_VALUE_LABELS: dict[str, str] = {
-    "RECRUITING": "모집 중",
-    "ACTIVE_NOT_RECRUITING": "진행 중(비모집)",
-    "ENROLLING_BY_INVITATION": "초청 모집",
-    "NOT_YET_RECRUITING": "모집 예정",
-    "COMPLETED": "완료",
-    "SUSPENDED": "일시중단",
-    "TERMINATED": "조기종료",
-    "WITHDRAWN": "철회",
-    "NO_LONGER_AVAILABLE": "더 이상 이용 불가",
-    "AVAILABLE": "이용 가능",
-    "ENROLLING_BY_INVITATION_ONLY": "초청 모집",
-    "UNKNOWN": "알 수 없음",
-    "PHASE1": "1상",
-    "PHASE2": "2상",
-    "PHASE3": "3상",
-    "PHASE4": "4상",
-    "EARLY_PHASE1": "초기 1상",
-    "PHASE2/PHASE3": "2상/3상",
-    "PHASE1/PHASE2": "1상/2상",
-    "PHASE3/PHASE4": "3상/4상",
-    "NOT_APPLICABLE": "해당 없음",
-    "OBSERVATIONAL": "관찰 연구",
-    "INTERVENTIONAL": "중재 연구",
-    "EXPANDED_ACCESS": "확대 접근",
+# Labels for enum values frequently seen in diffs, per language.
+DIFF_VALUE_LABELS: dict[str, dict[str, str]] = {
+    "en": {
+        "RECRUITING": "Recruiting",
+        "ACTIVE_NOT_RECRUITING": "Active, not recruiting",
+        "ENROLLING_BY_INVITATION": "Enrolling by invitation",
+        "NOT_YET_RECRUITING": "Not yet recruiting",
+        "COMPLETED": "Completed",
+        "SUSPENDED": "Suspended",
+        "TERMINATED": "Terminated",
+        "WITHDRAWN": "Withdrawn",
+        "NO_LONGER_AVAILABLE": "No longer available",
+        "AVAILABLE": "Available",
+        "ENROLLING_BY_INVITATION_ONLY": "Enrolling by invitation",
+        "UNKNOWN": "Unknown",
+        "PHASE1": "Phase 1",
+        "PHASE2": "Phase 2",
+        "PHASE3": "Phase 3",
+        "PHASE4": "Phase 4",
+        "EARLY_PHASE1": "Early Phase 1",
+        "PHASE2/PHASE3": "Phase 2/Phase 3",
+        "PHASE1/PHASE2": "Phase 1/Phase 2",
+        "PHASE3/PHASE4": "Phase 3/Phase 4",
+        "NOT_APPLICABLE": "Not applicable",
+        "OBSERVATIONAL": "Observational",
+        "INTERVENTIONAL": "Interventional",
+        "EXPANDED_ACCESS": "Expanded access",
+    },
+    "ko": {
+        "RECRUITING": "모집 중",
+        "ACTIVE_NOT_RECRUITING": "진행 중(비모집)",
+        "ENROLLING_BY_INVITATION": "초청 모집",
+        "NOT_YET_RECRUITING": "모집 예정",
+        "COMPLETED": "완료",
+        "SUSPENDED": "일시중단",
+        "TERMINATED": "조기종료",
+        "WITHDRAWN": "철회",
+        "NO_LONGER_AVAILABLE": "더 이상 이용 불가",
+        "AVAILABLE": "이용 가능",
+        "ENROLLING_BY_INVITATION_ONLY": "초청 모집",
+        "UNKNOWN": "알 수 없음",
+        "PHASE1": "1상",
+        "PHASE2": "2상",
+        "PHASE3": "3상",
+        "PHASE4": "4상",
+        "EARLY_PHASE1": "초기 1상",
+        "PHASE2/PHASE3": "2상/3상",
+        "PHASE1/PHASE2": "1상/2상",
+        "PHASE3/PHASE4": "3상/4상",
+        "NOT_APPLICABLE": "해당 없음",
+        "OBSERVATIONAL": "관찰 연구",
+        "INTERVENTIONAL": "중재 연구",
+        "EXPANDED_ACCESS": "확대 접근",
+    },
 }
 
 # Keys preferred when summarizing dict-like values.
@@ -695,17 +858,20 @@ def _prettify_token(token: str) -> str:
     return pretty[:1].upper() + pretty[1:]
 
 
-def _lookup_leaf_label(leaf_tokens: list[str]) -> str:
+def _lookup_leaf_label(leaf_tokens: list[str], lang: str = DEFAULT_LANG) -> str:
     """Match the longest known field-path suffix against the label maps."""
+    language = normalize_lang(lang)
+    field_labels = DIFF_FIELD_LABELS[language]
+    leaf_labels = LEAF_FIELD_LABELS[language]
     max_suffix = min(len(leaf_tokens), 3)
     for k in range(max_suffix, 0, -1):
         candidate = ".".join(leaf_tokens[-k:])
-        if candidate in DIFF_FIELD_LABELS:
-            return DIFF_FIELD_LABELS[candidate]
+        if candidate in field_labels:
+            return field_labels[candidate]
     for k in range(max_suffix, 0, -1):
         candidate = ".".join(leaf_tokens[-k:])
-        if candidate in LEAF_FIELD_LABELS:
-            return LEAF_FIELD_LABELS[candidate]
+        if candidate in leaf_labels:
+            return leaf_labels[candidate]
     return ""
 
 
@@ -718,24 +884,30 @@ def _prettify_leaf_fallback(leaf_tokens: list[str]) -> str:
     return " · ".join(fallback_parts)
 
 
-def humanize_diff_field(path: str) -> str:
+def humanize_diff_field(path: str, lang: str = DEFAULT_LANG) -> str:
     """
     Convert a raw JSON path from a diff record into a human-readable
-    Korean label.
+    label in the requested language (English by default, Korean for "ko").
 
-    Examples:
+    Examples (English):
+        statusModule.overallStatus                      -> Recruitment status
+        designModule.enrollmentInfo.count               -> Enrollment
+        contactsLocationsModule.locations.[39]city      -> Location #40 · City
+        outcomesModule.primaryOutcomes.[0]              -> Primary outcome #1
+
+    Examples (Korean):
         statusModule.overallStatus                      -> 모집 상태
-        designModule.enrollmentInfo.count               -> 모집 인원
         contactsLocationsModule.locations.[39]city      -> 연구 기관 #40 · 도시
-        contactsLocationsModule.locations.[19]contacts.[0]phone
-                                                        -> 연구 기관 #20 · 담당자 #1 · 전화
-        outcomesModule.primaryOutcomes.[0]              -> 주 평가 지표 #1
 
     Unknown paths fall back to prettified camelCase tokens so that they are
     still readable instead of showing raw JSON paths.
     """
     if not path:
         return ""
+
+    language = normalize_lang(lang)
+    module_labels = MODULE_LABELS[language]
+    container_labels = LIST_CONTAINER_LABELS[language]
 
     raw = safe_str(path, 255).strip()
     # Normalize DeepDiff-style paths into dot-separated tokens.
@@ -749,8 +921,8 @@ def humanize_diff_field(path: str) -> str:
         return safe_str(path, 80)
 
     module_label = ""
-    if tokens[0] in MODULE_LABELS:
-        module_label = MODULE_LABELS[tokens[0]]
+    if tokens[0] in module_labels:
+        module_label = module_labels[tokens[0]]
         tokens = tokens[1:]
 
     container_label = ""
@@ -767,7 +939,7 @@ def humanize_diff_field(path: str) -> str:
                 # Index applies to the nested list named by the pending
                 # leaf tokens (e.g. `contacts` inside one location).
                 nested_name = _lookup_leaf_label(
-                    leaf_tokens
+                    leaf_tokens, language
                 ) or _prettify_leaf_fallback(leaf_tokens)
                 chain.append(f"{nested_name} #{idx + 1}")
                 leaf_tokens = []
@@ -781,9 +953,9 @@ def humanize_diff_field(path: str) -> str:
             if rest:
                 leaf_tokens.append(rest)
             continue
-        if tok in LIST_CONTAINER_LABELS:
+        if tok in container_labels:
             if item_index is None and not chain:
-                container_label = LIST_CONTAINER_LABELS[tok]
+                container_label = container_labels[tok]
             else:
                 # Nested container appearing after indexing; resolve it as a
                 # regular (unknown) leaf via the chain mechanism.
@@ -800,7 +972,7 @@ def humanize_diff_field(path: str) -> str:
         )
     parts.extend(chain)
 
-    leaf_label = _lookup_leaf_label(leaf_tokens)
+    leaf_label = _lookup_leaf_label(leaf_tokens, language)
     if leaf_label:
         parts.append(leaf_label)
     elif leaf_tokens:
@@ -816,25 +988,27 @@ def humanize_diff_field(path: str) -> str:
     return label
 
 
-def _humanize_scalar(text: str) -> str:
+def _humanize_scalar(text: str, lang: str = DEFAULT_LANG) -> str:
+    value_labels = DIFF_VALUE_LABELS[normalize_lang(lang)]
     upper = text.strip().upper()
-    if upper in DIFF_VALUE_LABELS:
-        return f"{DIFF_VALUE_LABELS[upper]} ({text.strip()})"
+    if upper in value_labels:
+        return f"{value_labels[upper]} ({text.strip()})"
     return text
 
 
-def humanize_diff_value(raw: Any, max_length: int = 120) -> str:
+def humanize_diff_value(raw: Any, max_length: int = 120, lang: str = DEFAULT_LANG) -> str:
     """
     Convert a raw diff value into a short, human-readable string.
 
     - Dict-like values (e.g. whole outcome objects) are summarized using a
       representative key such as 'measure'.
     - List-like values are joined with commas.
-    - Known enums (statuses, phases) get Korean labels.
+    - Known enums (statuses, phases) get a label in the requested language.
     - Long values are truncated with an ellipsis.
     """
     if raw is None:
         return ""
+    language = normalize_lang(lang)
     # Normalize all whitespace (incl. newlines) so values render safely
     # inside Markdown tables and bullet lists.
     text = " ".join(safe_str(raw, MAX_VALUE_LENGTH).split())
@@ -861,10 +1035,11 @@ def humanize_diff_value(raw: Any, max_length: int = 120) -> str:
             except (TypeError, ValueError, RecursionError):
                 return _truncate_middle(text, max_length)
         if isinstance(parsed, (list, tuple)):
-            items = [_humanize_scalar(str(v)) for v in parsed[:6]]
+            items = [_humanize_scalar(str(v), language) for v in parsed[:6]]
             joined = ", ".join(items)
             if len(parsed) > 6:
-                joined += f" …({len(parsed)}개)"
+                suffix = f"…({len(parsed)}개)" if language == "ko" else f"…({len(parsed)} items)"
+                joined += f" {suffix}"
             return _truncate_middle(joined, max_length)
 
     # Values may have been truncated during storage (e.g. 1000-char cap),
@@ -884,7 +1059,7 @@ def humanize_diff_value(raw: Any, max_length: int = 120) -> str:
                 if value:
                     return _truncate_middle(value, max_length)
 
-    return _truncate_middle(_humanize_scalar(text), max_length)
+    return _truncate_middle(_humanize_scalar(text, language), max_length)
 
 
 def parse_diff_records(diff_text: str) -> list[dict[str, str]]:
@@ -980,12 +1155,13 @@ def safe_timestamp(value: Any) -> str:
     return cleaned if cleaned else "-"
 
 
-def humanize_feed_event(event: Any) -> str:
+def humanize_feed_event(event: Any, lang: str = DEFAULT_LANG) -> str:
     """
-    Translate a target-level feed event into Korean for display.
+    Translate a target-level feed event for display.
 
-    Storage keeps the original English messages; translation happens at
-    render time so that existing history files remain readable too.
+    Storage keeps the original English messages, which are also the default
+    display text. For Korean, translation happens at render time so that
+    existing history files remain readable too.
     Unrecognized texts are returned unchanged.
     """
     if event is None:
@@ -993,6 +1169,8 @@ def humanize_feed_event(event: Any) -> str:
     text = safe_str(event, 2000).strip()
     if not text:
         return ""
+    if normalize_lang(lang) != "ko":
+        return text
 
     more_count = None
     more_match = _FEED_MORE_RE.search(text)
@@ -1055,44 +1233,63 @@ def collect_history_events(history: Any) -> list[tuple[str, list[dict[str, str]]
     return events
 
 
-def _summarize_change_counts(recs: list[dict[str, str]]) -> str:
-    """Summarize change records as '변경 N건, 추가 M건, 삭제 K건'."""
+def _summarize_change_counts(recs: list[dict[str, str]], lang: str = DEFAULT_LANG) -> str:
+    """Summarize change records, e.g. '2 changed, 1 added' or '변경 2건, 추가 1건'."""
+    language = normalize_lang(lang)
     n_changed = sum(1 for x in recs if x["kind"] == "changed")
     n_added = sum(1 for x in recs if x["kind"] == "added")
     n_removed = sum(1 for x in recs if x["kind"] == "removed")
     parts = []
+    if language == "ko":
+        if n_changed:
+            parts.append(f"변경 {n_changed}건")
+        if n_added:
+            parts.append(f"추가 {n_added}건")
+        if n_removed:
+            parts.append(f"삭제 {n_removed}건")
+        return ", ".join(parts) if parts else f"{len(recs)}건"
     if n_changed:
-        parts.append(f"변경 {n_changed}건")
+        parts.append(f"{n_changed} changed")
     if n_added:
-        parts.append(f"추가 {n_added}건")
+        parts.append(f"{n_added} added")
     if n_removed:
-        parts.append(f"삭제 {n_removed}건")
-    return ", ".join(parts) if parts else f"{len(recs)}건"
+        parts.append(f"{n_removed} removed")
+    return ", ".join(parts) if parts else f"{len(recs)} changes"
 
 
-def _format_change_table(recs: list[dict[str, str]]) -> list[str]:
-    """Render parsed diff records as a Markdown table of 항목/이전 값/변경 후 값."""
-    lines = ["| 구분 | 항목 | 이전 값 | 변경 후 값 |", "| :-- | --- | --- | --- |"]
+def _format_change_table(
+    recs: list[dict[str, str]], lang: str = DEFAULT_LANG
+) -> list[str]:
+    """Render parsed diff records as a Markdown table (change / field / before / after)."""
+    language = normalize_lang(lang)
+    if language == "ko":
+        lines = ["| 구분 | 항목 | 이전 값 | 변경 후 값 |", "| :-- | --- | --- | --- |"]
+        added_cell, removed_cell = "새로 추가됨", "삭제됨"
+        detail_changed = "(세부 내용 변경)"
+    else:
+        lines = ["| Change | Field | Before | After |", "| :-- | --- | --- | --- |"]
+        added_cell, removed_cell = "Added", "Removed"
+        detail_changed = "(details changed)"
     for rec in recs:
         kind = rec.get("kind", "raw")
         icon = DIFF_KIND_ICONS.get(kind, "ℹ️")
-        label = humanize_diff_field(rec.get("field", ""))
+        label = humanize_diff_field(rec.get("field", ""), language)
         if kind == "added":
-            old_cell, new_cell = "-", "새로 추가됨"
+            old_cell, new_cell = "-", added_cell
         elif kind == "removed":
-            old_cell, new_cell = "삭제됨", "-"
+            old_cell, new_cell = removed_cell, "-"
         elif kind == "raw":
             old_cell, new_cell = "-", format_diff_cell(str(rec.get("new", "")))
         else:
-            old_h = humanize_diff_value(rec.get("old"))
-            new_h = humanize_diff_value(rec.get("new"))
+            old_h = humanize_diff_value(rec.get("old"), lang=language)
+            new_h = humanize_diff_value(rec.get("new"), lang=language)
             old_cell = format_diff_cell(old_h)
             new_cell = format_diff_cell(new_h)
             if old_h == new_h and old_h and old_h != "-":
                 # Raw values differ but summarize to the same label
                 # (e.g. only a long description inside an object changed).
                 new_cell += (
-                    ' <span class="text-muted"><small>(세부 내용 변경)</small></span>'
+                    f' <span class="text-muted"><small>{detail_changed}</small></span>'
                 )
         lines.append(
             f"| {icon} | {escape_html(label) or '-'} | {old_cell} | {new_cell} |"
@@ -1104,19 +1301,23 @@ def _render_event_blocks(
     events: list[tuple[str, list[dict[str, str]]]],
     max_events: int | None = None,
     heading_level: int | None = 3,
+    lang: str = DEFAULT_LANG,
 ) -> str:
     """Render collected events newest-first as Markdown sections."""
+    language = normalize_lang(lang)
     if max_events is not None:
         events = events[-max_events:]
     blocks: list[str] = []
     for timestamp, recs in reversed(events):
-        summary = _summarize_change_counts(recs)
+        summary = _summarize_change_counts(recs, language)
         header = (
             f"{'#' * heading_level} 📅 {timestamp} · {summary}"
             if heading_level
             else f"**📅 {timestamp} · {summary}**"
         )
-        blocks.append("\n".join([header, ""] + _format_change_table(recs) + [""]))
+        blocks.append(
+            "\n".join([header, ""] + _format_change_table(recs, language) + [""])
+        )
     return "\n".join(blocks)
 
 
@@ -1124,29 +1325,38 @@ def render_history_sections(
     history: Any,
     max_events: int | None = None,
     heading_level: int | None = 3,
+    lang: str = DEFAULT_LANG,
 ) -> str:
     """
     Render history records as human-readable Markdown change sections.
 
     Each detection time becomes one section: a dated heading with a change
-    summary followed by a table of 항목 / 이전 값 / 변경 후 값.
+    summary followed by a table of change / field / before / after.
     Returns an empty string when there is nothing to show.
     """
     return _render_event_blocks(
-        collect_history_events(history), max_events, heading_level
+        collect_history_events(history), max_events, heading_level, lang
     )
 
 
-def render_trial_history_body(history: Any, trial_id: str) -> str:
+def render_trial_history_body(
+    history: Any, trial_id: str, lang: str = DEFAULT_LANG
+) -> str:
     """
     Render a full trial history page body with an event-count header,
     or a friendly message when no changes were recorded yet.
     """
+    language = normalize_lang(lang)
     events = collect_history_events(history)
     if not events:
-        return f"아직 {trial_id}에 대한 변경 기록이 없습니다."
-    header = [f"## 🕘 변경 이력 ({len(events)}회)", ""]
-    return "\n".join(header) + "\n" + _render_event_blocks(events)
+        if language == "ko":
+            return f"아직 {trial_id}에 대한 변경 기록이 없습니다."
+        return f"No change history has been recorded for {trial_id} yet."
+    if language == "ko":
+        header = [f"## 🕘 변경 이력 ({len(events)}회)", ""]
+    else:
+        header = [f"## 🕘 Change history ({len(events)})", ""]
+    return "\n".join(header) + "\n" + _render_event_blocks(events, lang=language)
 
 
 def create_safe_session(

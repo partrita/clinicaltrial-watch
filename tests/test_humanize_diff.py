@@ -1,4 +1,7 @@
-"""Tests for human-readable diff rendering helpers."""
+"""Tests for human-readable diff rendering helpers.
+
+English is the default rendering language; Korean is covered with lang="ko".
+"""
 
 from generate_target_pages import generate_target_qmd  # noqa: F401  (import sanity)
 from utils import (
@@ -16,64 +19,110 @@ from utils import (
 
 class TestHumanizeDiffField:
     def test_known_status_field(self):
-        assert humanize_diff_field("statusModule.overallStatus") == "모집 상태"
+        assert humanize_diff_field("statusModule.overallStatus") == "Recruitment status"
+        assert (
+            humanize_diff_field("statusModule.overallStatus", lang="ko") == "모집 상태"
+        )
 
     def test_known_nested_field(self):
         assert (
             humanize_diff_field("statusModule.completionDateStruct.date")
+            == "Completion date"
+        )
+        assert humanize_diff_field("designModule.enrollmentInfo.count") == "Enrollment"
+        assert (
+            humanize_diff_field("statusModule.completionDateStruct.date", lang="ko")
             == "종료 예정일"
         )
-        assert humanize_diff_field("designModule.enrollmentInfo.count") == "모집 인원"
+        assert (
+            humanize_diff_field("designModule.enrollmentInfo.count", lang="ko")
+            == "모집 인원"
+        )
 
     def test_list_item_with_index(self):
         assert (
             humanize_diff_field("contactsLocationsModule.locations.[39]city")
-            == "연구 기관 #40 · 도시"
+            == "Location #40 · City"
         )
         assert (
             humanize_diff_field("outcomesModule.primaryOutcomes.[0]")
+            == "Primary outcome #1"
+        )
+        assert (
+            humanize_diff_field("contactsLocationsModule.locations.[39]city", lang="ko")
+            == "연구 기관 #40 · 도시"
+        )
+        assert (
+            humanize_diff_field("outcomesModule.primaryOutcomes.[0]", lang="ko")
             == "주 평가 지표 #1"
         )
 
     def test_deepdiff_root_bracket_form(self):
         path = "root['contactsLocationsModule']['locations'][8]['city']"
-        assert humanize_diff_field(path) == "연구 기관 #9 · 도시"
+        assert humanize_diff_field(path) == "Location #9 · City"
+        assert humanize_diff_field(path, lang="ko") == "연구 기관 #9 · 도시"
 
     def test_nested_list_index_keeps_primary_and_sub_index(self):
         path = "contactsLocationsModule.locations.[19]contacts.[0]phone"
-        assert humanize_diff_field(path) == "연구 기관 #20 · 담당자 #1 · 전화"
+        assert humanize_diff_field(path) == "Location #20 · Contact #1 · Phone"
         path_root = (
             "root['contactsLocationsModule']['locations'][1]['contacts'][2]['email']"
         )
-        assert humanize_diff_field(path_root) == "연구 기관 #2 · 담당자 #3 · 이메일"
+        assert humanize_diff_field(path_root) == "Location #2 · Contact #3 · Email"
+        assert (
+            humanize_diff_field(path, lang="ko") == "연구 기관 #20 · 담당자 #1 · 전화"
+        )
+        assert (
+            humanize_diff_field(path_root, lang="ko")
+            == "연구 기관 #2 · 담당자 #3 · 이메일"
+        )
 
     def test_nested_arm_group_interventions(self):
         path = "armsInterventionsModule.armGroups.[4]interventionNames.[0]"
-        assert humanize_diff_field(path) == "투약군 #5 · 투여 약물 #1"
+        assert humanize_diff_field(path) == "Arm group #5 · Intervention #1"
+        assert humanize_diff_field(path, lang="ko") == "투약군 #5 · 투여 약물 #1"
 
     def test_lead_sponsor(self):
         assert (
             humanize_diff_field("sponsorCollaboratorsModule.leadSponsor.name")
+            == "Lead sponsor"
+        )
+        assert (
+            humanize_diff_field(
+                "sponsorCollaboratorsModule.leadSponsor.name", lang="ko"
+            )
             == "주관 기관"
         )
 
     def test_references_citation(self):
         path = "referencesModule.references.[0]citation"
-        assert humanize_diff_field(path) == "참고 문헌 #1 · 인용 문헌"
+        assert humanize_diff_field(path) == "Reference #1 · Citation"
+        assert humanize_diff_field(path, lang="ko") == "참고 문헌 #1 · 인용 문헌"
 
     def test_overall_officials(self):
         path = "contactsLocationsModule.overallOfficials.[0]role"
-        assert humanize_diff_field(path) == "총괄 책임 연구자 #1 · 역할"
+        assert humanize_diff_field(path) == "Overall official #1 · Role"
+        assert (
+            humanize_diff_field(path, lang="ko") == "총괄 책임 연구자 #1 · 역할"
+        )
 
     def test_eligibility_criteria(self):
         assert (
             humanize_diff_field("eligibilityModule.eligibilityCriteria")
+            == "Eligibility criteria"
+        )
+        assert (
+            humanize_diff_field("eligibilityModule.eligibilityCriteria", lang="ko")
             == "선정·제외 기준"
         )
 
     def test_oversight_fda_label(self):
         assert (
             humanize_diff_field("oversightModule.isFdaRegulatedDrug")
+            == "FDA-regulated drug"
+        )
+        assert (
+            humanize_diff_field("oversightModule.isFdaRegulatedDrug", lang="ko")
             == "FDA 규제 의약품 여부"
         )
 
@@ -88,11 +137,14 @@ class TestHumanizeDiffField:
 
 class TestHumanizeDiffValue:
     def test_status_enum_translation(self):
-        assert humanize_diff_value("RECRUITING") == "모집 중 (RECRUITING)"
-        assert humanize_diff_value("COMPLETED") == "완료 (COMPLETED)"
+        assert humanize_diff_value("RECRUITING") == "Recruiting (RECRUITING)"
+        assert humanize_diff_value("COMPLETED") == "Completed (COMPLETED)"
+        assert humanize_diff_value("RECRUITING", lang="ko") == "모집 중 (RECRUITING)"
+        assert humanize_diff_value("COMPLETED", lang="ko") == "완료 (COMPLETED)"
 
     def test_phase_translation(self):
-        assert "2상" in humanize_diff_value("PHASE2")
+        assert "Phase 2" in humanize_diff_value("PHASE2")
+        assert "2상" in humanize_diff_value("PHASE2", lang="ko")
 
     def test_dict_summarized_by_measure(self):
         raw = "{'measure': 'Overall Survival (OS)', 'timeFrame': 'Up to 6 years'}"
@@ -103,7 +155,8 @@ class TestHumanizeDiffValue:
         assert humanize_diff_value(raw) == "Objective Response Rate"
 
     def test_list_joined(self):
-        assert humanize_diff_value("['PHASE2', 'PHASE3']").startswith("2상")
+        assert humanize_diff_value("['PHASE2', 'PHASE3']").startswith("Phase 2")
+        assert humanize_diff_value("['PHASE2', 'PHASE3']", lang="ko").startswith("2상")
 
     def test_long_scalar_truncated(self):
         result = humanize_diff_value("a" * 500, max_length=50)
@@ -172,20 +225,25 @@ class TestParseDiffRecords:
 
 class TestHumanizeFeedEvent:
     def test_changes_plural(self):
+        event = "Changes detected in 4 trials: NCT1, NCT2, NCT3, NCT4"
+        assert humanize_feed_event(event) == event
         assert (
-            humanize_feed_event("Changes detected in 4 trials: NCT1, NCT2, NCT3, NCT4")
+            humanize_feed_event(event, lang="ko")
             == "4개 임상에서 변경 감지: NCT1, NCT2, NCT3, NCT4"
         )
 
     def test_changes_singular_with_more(self):
         event = "Changes detected in 12 trials: A (and 2 more)"
-        assert humanize_feed_event(event) == "12개 임상에서 변경 감지: A (외 2건)"
+        assert humanize_feed_event(event) == event
+        assert (
+            humanize_feed_event(event, lang="ko")
+            == "12개 임상에서 변경 감지: A (외 2건)"
+        )
 
     def test_initial_collection(self):
-        assert (
-            humanize_feed_event("Initial data collection: 42 trials found.")
-            == "최초 데이터 수집: 42개 임상"
-        )
+        event = "Initial data collection: 42 trials found."
+        assert humanize_feed_event(event) == event
+        assert humanize_feed_event(event, lang="ko") == "최초 데이터 수집: 42개 임상"
 
     def test_unknown_passthrough(self):
         assert humanize_feed_event("Custom message") == "Custom message"
@@ -212,6 +270,14 @@ class TestRenderTrialHistoryBody:
 
     def test_groups_by_timestamp_with_table(self):
         body = render_trial_history_body(self._history(), "NCT00000000")
+        assert "## 🕘 Change history (1)" in body
+        assert "### 📅 2026-05-26 02:38 · 2 changed" in body
+        assert "| Change | Field | Before | After |" in body
+        assert "| Recruitment status |" in body
+        assert "| Completion date | 2025-11-24 | 2025-11-14 |" in body
+
+    def test_korean_render(self):
+        body = render_trial_history_body(self._history(), "NCT00000000", lang="ko")
         assert "## 🕘 변경 이력 (1회)" in body
         assert "### 📅 2026-05-26 02:38 · 변경 2건" in body
         assert "| 모집 상태 |" in body
@@ -240,22 +306,32 @@ class TestRenderTrialHistoryBody:
             }
         ]
         body = render_trial_history_body(history, "NCT00000000")
-        assert "| ➕ | IPD 공유 계획 | - | 새로 추가됨 |" in body
-        assert "| ➖ | IPD 공유 계획 | 삭제됨 | - |" not in body
-        assert "| ➖ | 조기 종료 사유 | 삭제됨 | - |" in body
-        assert "추가 1건" in body
-        assert "삭제 1건" in body
+        assert "| ➕ | IPD sharing | - | Added |" in body
+        assert "| ➖ | IPD sharing | Removed | - |" not in body
+        assert "| ➖ | Why stopped | Removed | - |" in body
+        assert "1 added" in body
+        assert "1 removed" in body
+
+        ko_body = render_trial_history_body(history, "NCT00000000", lang="ko")
+        assert "| ➕ | IPD 공유 계획 | - | 새로 추가됨 |" in ko_body
+        assert "| ➖ | 조기 종료 사유 | 삭제됨 | - |" in ko_body
+        assert "추가 1건" in ko_body
+        assert "삭제 1건" in ko_body
 
     def test_no_events_message(self):
         history = [
             {"timestamp": "2026-02-05 15:10:46", "diff": "Initial data collection"}
         ]
         body = render_trial_history_body(history, "NCT00000000")
-        assert "변경 기록이 없습니다" in body
+        assert "No change history has been recorded for NCT00000000 yet." in body
+        ko_body = render_trial_history_body(history, "NCT00000000", lang="ko")
+        assert "변경 기록이 없습니다" in ko_body
 
     def test_invalid_history(self):
         body = render_trial_history_body(None, "NCT00000000")
-        assert "변경 기록이 없습니다" in body
+        assert "No change history has been recorded for NCT00000000 yet." in body
+        ko_body = render_trial_history_body(None, "NCT00000000", lang="ko")
+        assert "변경 기록이 없습니다" in ko_body
 
 
 class TestRenderHistorySections:
@@ -273,6 +349,11 @@ class TestRenderHistorySections:
 
     def test_headings_by_default(self):
         out = render_history_sections(self._events())
+        assert "### 📅 2026-02-01 09:00 · 1 added, 1 removed" in out
+        assert "### 📅 2026-01-01 09:00 · 1 changed" in out
+
+    def test_korean_headings(self):
+        out = render_history_sections(self._events(), lang="ko")
         assert "### 📅 2026-02-01 09:00 · 추가 1건, 삭제 1건" in out
         assert "### 📅 2026-01-01 09:00 · 변경 1건" in out
 

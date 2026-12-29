@@ -2,11 +2,12 @@
 title: "Clinical Trial Watch"
 ---
 
-한 곳에서 타겟별 임상시험 현황과 변경사항을 확인하세요.
+Track clinical trial status and changes for each target in one place.
 
 ```{python}
 #| echo: false
 #| output: asis
+
 import json
 import os
 import re
@@ -23,9 +24,10 @@ from src.utils import (
     sanitize_id,
 )
 
+LANG = "en"
+MSG = {'intro': 'Track clinical trial status and changes for each target in one place.', 'kpi_targets': 'Tracked targets', 'kpi_total': 'Total trials', 'kpi_recruiting': '🟢 Recruiting', 'kpi_changes': '⚡ Changes detected', 'changed_badge': 'Changed {n}', 'stat_total': 'Trials', 'stat_recruiting': 'Recruiting', 'stat_ongoing': 'Active', 'recent_heading': '## 🕘 Recent changes', 'no_changes': '_No changes recorded yet._'}
 ACTIVE_STATUSES = ['ACTIVE_NOT_RECRUITING', 'ENROLLING_BY_INVITATION', 'NOT_YET_RECRUITING', 'RECRUITING']
 STATUS_COLORS = {'RECRUITING': '#198754', 'ACTIVE_NOT_RECRUITING': '#0dcaf0', 'ENROLLING_BY_INVITATION': '#20c997', 'NOT_YET_RECRUITING': '#ffc107', 'COMPLETED': '#6c757d', 'SUSPENDED': '#dc3545', 'TERMINATED': '#dc3545', 'WITHDRAWN': '#dc3545', 'NO_LONGER_AVAILABLE': '#adb5bd', 'AVAILABLE': '#adb5bd', 'UNKNOWN': '#ced4da'}
-STATUS_LABELS = {'RECRUITING': '모집 중', 'ACTIVE_NOT_RECRUITING': '진행 중(비모집)', 'ENROLLING_BY_INVITATION': '초청 모집', 'NOT_YET_RECRUITING': '모집 예정', 'COMPLETED': '완료', 'SUSPENDED': '중단', 'TERMINATED': '조기종료', 'WITHDRAWN': '철회', 'UNKNOWN': '알 수 없음'}
 
 valid_targets = []
 valid_ids = {}
@@ -91,10 +93,10 @@ grand_changed = sum(t["changed"] for t in targets_data)
 
 print('<div class="kpi-row">')
 for val, label, color in [
-    (len(targets_data), "추적 타겟", "#212529"),
-    (grand_total, "총 임상", "#212529"),
-    (grand_recruiting, "🟢 모집 중", "#198754"),
-    (grand_changed, "⚡ 변경 감지", "#dc3545"),
+    (len(targets_data), MSG["kpi_targets"], "#212529"),
+    (grand_total, MSG["kpi_total"], "#212529"),
+    (grand_recruiting, MSG["kpi_recruiting"], "#198754"),
+    (grand_changed, MSG["kpi_changes"], "#dc3545"),
 ]:
     print(
         f'<div class="kpi-card"><div class="kpi-value" style="color:{color}">{val}</div>'
@@ -105,15 +107,15 @@ print("")
 
 print('<div class="target-grid">')
 for t in targets_data:
-    badge = f' <span class="badge text-bg-danger">변경 {t["changed"]}</span>' if t["changed"] else ""
-    bar = _build_mini_bar(dict(t["dist"]), t["total"])
+    badge = f' <span class="badge text-bg-danger">{MSG["changed_badge"].format(n=t["changed"])}</span>' if t["changed"] else ""
+    bar = _build_mini_bar(dict(t["dist"]), t["total"], LANG)
     print("<div class='target-card'>")
     print(f'<h3><a href="targets/{t["id"]}.html">{escape_html(t["name"])}</a>{badge}</h3>')
     print(
         f'<div class="target-stats">'
-        f'<span class="target-stat"><b>{t["total"]}</b><small>총 임상</small></span>'
-        f'<span class="target-stat"><b style="color:#198754">{t["recruiting"]}</b><small>모집 중</small></span>'
-        f'<span class="target-stat"><b style="color:#0aa2c0">{t["ongoing"]}</b><small>진행 중</small></span>'
+        f'<span class="target-stat"><b>{t["total"]}</b><small>{MSG["stat_total"]}</small></span>'
+        f'<span class="target-stat"><b style="color:#198754">{t["recruiting"]}</b><small>{MSG["stat_recruiting"]}</small></span>'
+        f'<span class="target-stat"><b style="color:#0aa2c0">{t["ongoing"]}</b><small>{MSG["stat_ongoing"]}</small></span>'
         f"</div>"
     )
     print(bar)
@@ -143,12 +145,12 @@ if os.path.isdir(hist_dir):
                     feed.append((str(r.get("timestamp", "")), tname, tid, str(r.get("event", ""))))
 
 feed.sort(key=lambda x: x[0], reverse=True)
-print("## 🕘 최근 변경사항")
+print(MSG["recent_heading"])
 print("")
 if feed:
     print('<div class="change-feed">')
     for ts, tname, tid, event in feed[:15]:
-        ev = escape_html(humanize_feed_event(event))
+        ev = escape_html(humanize_feed_event(event, LANG))
         ev = re.sub(
             r"(NCT\d+)",
             lambda m: f'<a href="trials/{m.group(1)}.html">{m.group(1)}</a>',
@@ -161,5 +163,5 @@ if feed:
         )
     print("</div>")
 else:
-    print("_아직 기록된 변경사항이 없습니다._")
+    print(MSG["no_changes"])
 ```

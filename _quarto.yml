@@ -2,6 +2,11 @@ project:
   type: website
   output-dir: docs
   execute-dir: project
+  render:
+  - '*.qmd'
+  - targets/*.qmd
+  - trials/*.qmd
+  - '!ko/'
 website:
   title: Clinical Trial Watch
   navbar:
@@ -19,6 +24,10 @@ website:
       - href: targets/fcrn.qmd
         text: FcRn
     - about.qmd
+    right:
+    - text: 한국어
+      href: ko/index.html
+lang: en
 format:
   html:
     link-external-icon: true

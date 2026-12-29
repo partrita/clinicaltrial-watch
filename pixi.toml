@@ -10,7 +10,7 @@ scripts = ["scripts/activate_quarto.sh"]
 
 [tasks]
 preview = "quarto preview"
-render = "quarto render"
+render = "quarto render && quarto render ko"
 start = "python src/main.py"
 search = "python src/nct_search.py"
 test = "python -m pytest tests/ -v"
